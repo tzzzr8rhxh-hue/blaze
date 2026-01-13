@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>ZX Blaze</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+    <style>
+        :root {
+            --bg: #05070f;
+            --blue: #ff5733;
+            --off: #555;
+            --glass: rgba(255, 255, 255, .06);
+        }
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui;
+        }
+        html, body {
+            margin: 0;
+            height: 100%;
+            background: var(--bg);
+            color: #eaf6ff;
+            overflow: hidden;
+        }
+        .main {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .card {
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        /* PARTICLE */
+        canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* APP */
+        .app {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 0;
+            overflow: hidden;
+            background: #03050c;
+            border-right: 1px solid #ff573344;
+            transition: .4s;
+            padding-top: 60px;
+        }
+        .sidebar.open {
+            width: 220px;
+        }
+        .sidebar button {
+            width: 100%;
+            padding: 14px;
+            background: none;
+            border: none;
+            color: #ff5733; /* Red text */
+            font-weight: 700;
+            text-align: left;
+        }
+
+        /* MAIN */
+        .main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .menu {
+            font-size: 26px;
+            cursor: pointer;
+            color: #ff5733; /* Red */
+        }
+        .brand {
+            font-weight: 900;
+        }
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff5a;
+        }
+
+        /* CARD */
+        .card {
+            width: 580px;
+            max-width: 95%;
+            background: var(--glass);
+            border-radius: 18px;
+            padding: 26px;
+            backdrop-filter: blur(6px);
+            animation: slide .6s ease;
+        }
+        @keyframes slide {
+            from {
+                opacity: 0;
+                transform: translateY(-40px);
+            }
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* PAGE */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+
+        /* INPUT */
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            background: #02040a;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 14px;
+        }
+
+        /* GRID */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .item {
+            background: #020612;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid #ff573344;
+        }
+        .desc {
+            font-size: 12px;
+            color: #9adfff;
+            margin: 6px 0;
+        }
+
+        /* TOGGLE */
+        .toggle {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            background: var(--off);
+            color: white;
+        }
+        .toggle.on {
+            background: var(--blue);
+        }
+
+        /* SLIDER */
+        .range-box {
+            margin-top: 14px;
+        }
+        .range-label {
+            font-size: 11px;
+            color: #9adfff;
+            margin-top: 6px;
+        }
+
+        /* BUTTON */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #ff1a1a, #ff5733);
+            color: white;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        /* LOADER */
+        .loader {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .4);
+            z-index: 9999;
+        }
+        .loader div {
+            width: 32px;
+            height: 32px;
+            border: 4px solid #ff573344;
+            border-top-color: #ff5733;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* NOTIFY */
+        .notify {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #020612;
+            border-left: 4px solid #ff5733;
+            padding: 14px 18px;
+            border-radius: 10px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+<canvas id="bg"></canvas>
+
+<!-- SOUND -->
+<audio id="sClick" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+<audio id="sOk" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3"></audio>
+<audio id="sFail" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+
+<div class="app">
+    <div class="sidebar" id="sidebar">
+        <button onclick="nav('home')">Fitur</button>
+        <button onclick="nav('info')">Informasi</button>
+        <button onclick="nav('contact')">Contact Developer</button>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <div class="menu" onclick="toggle()">☰</div>
+            <div>
+                <div class="brand">ZX Blaze</div>
+                <div class="status"><div class="dot"></div>ONLINE</div>
+            </div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="card page active" id="login">
+            <input id="key" placeholder="License Key">
+            <button class="btn" onclick="login()">LOGIN</button>
+        </div>
+
+        <!-- HOME -->
+        <div class="card page" id="home">
+            <div class="grid">
+                <div class="item">
+                    <b>Accuracy Hit</b>
+                    <div class="desc">Meningkatkan kualitas akurasi menembak</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Reduce Recoil</b>
+                    <div class="desc">Mengurangi getaran pada crosshair dan stabil</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Config AimHead</b>
+                    <div class="desc">Meningkatkan aim ke kepala musuh secara optimal dan on point</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>DragShot</b>
+                    <div class="desc">Meningkatkan kemudahan player saat drag</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Weapon Sensitivity</b>
+                    <div class="desc">Meningkatkan sensitivitas senjata agar lebih maksimal</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Aim Assist</b>
+                    <div class="desc">Meningkatkan bidikan secara optimal</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Network Latency</b>
+                    <div class="desc">Meminimalisir gangguan pada jaringan</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Fix Lag</b>
+                    <div class="desc">Meminimalisir patah-patah atau crash pada game</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Stabilizer Pro</b>
+                    <div class="desc">Menambah kestabilan aim agar lebih padat</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+                <div class="item">
+                    <b>Delete Cache Auto</b>
+                    <div class="desc">Hapus sampah game secara otomatis</div>
+                    <button class="toggle" onclick="feature(this)">OFF</button>
+                </div>
+            </div>
+
+            <div class="range-box">
+                <b>Sensitivity XY</b>
+                <input type="range" min="0,0" max="9,9" step="1" id="sensitivitySlider" oninput="updateSensitivityLabel(this.value)">
+                <div class="range-label" id="sensitivityLabel">0</div>
+            </div>
+
+            <div class="range-box">
+                <b>Pointer Speed</b>
+                <input type="range" min="0" max="4" id="pointerSpeedSlider" oninput="updatePointerSpeedLabel(this.value)">
+                <div class="range-label" id="pointerSpeedLabel">Normal</div>
+            </div>
+
+            <div class="range-box">
+                <b>Reduce Delay Touch</b>
+                <input type="range" min="0" max="4" id="delayTouchSlider" oninput="updateDelayTouchLabel(this.value)">
+                <div class="range-label" id="delayTouchLabel">Normal</div>
+            </div>
+
+            <button class="btn" onclick="optimize()">Optimize Sensitivity</button>
+            <button class="btn" onclick="openGame()">Open Game</button>
+        </div>
+
+        <!-- INFO -->
+        <div class="card page" id="info">
+            <b>Realtime Device Info</b>
+            <p id="devInfo"></p>
+            <b>Developer:</b> <strong>MdzzXiters</strong><br>
+            <b>Info Produk:</b> ZX Panel adalah aplikasi yang dikembangkan oleh <strong>MdzzXiters</strong> untuk membantu player agar lebih maksimal dalam bermain Free Fire. Aplikasi ini bukan aplikasi jenis Hack/Cheat, aplikasi ini hanya menambahkan pengaturan aim agar lebih Optimal, tidak merubah data game sama sekali.
+        </div>
+
+        <!-- CONTACT -->
+        <div class="card page" id="contact">
+            <input id="cName" placeholder="Full Name">
+            <input id="cWa" placeholder="WhatsApp Number">
+            <textarea id="cMsg" placeholder="Message"></textarea>
+            <button class="btn" onclick="sendWA()">SEND MESSAGE</button>
+        </div>
+
+        <div class="loader" id="loader"><div></div></div>
+        <div class="notify" id="notify"></div>
+
+        <script>
+            const ADMIN_CODE = "pakcek";
+
+            function sound(id) {
+                const s = document.getElementById(id);
+                s.currentTime = 0;
+                s.play();
+            }
+            function toggle() {
+                sound('sClick');
+                sidebar.classList.toggle("open");
+            }
+            function nav(p) {
+                sound('sClick');
+                document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+                document.getElementById(p).classList.add('active');
+                sidebar.classList.remove("open");
+            }
+
+            function login() {
+                sound('sClick');
+                if (!key.value) return alert("Key kosong");
+                let a = prompt("Input Code Admin");
+                if (a !== ADMIN_CODE) {
+                    sound('sFail');
+                    return alert("Invalid");
+                }
+                document.getElementById("login").classList.remove("active");
+                document.getElementById("home").classList.add("active");
+                document.querySelector(".topbar").style.display = "flex";
+                sound('sOk');
+            }
+
+            function feature(btn) {
+                sound('sClick');
+                loader.style.display = "flex";
+                setTimeout(() => {
+                    loader.style.display = "none";
+                    btn.classList.toggle("on");
+                    btn.textContent = btn.classList.contains("on") ? "ON" : "OFF";
+                    sound('sOk');
+                }, 700);
+            }
+
+            function optimize() {
+                sound('sClick');
+                loader.style.display = "flex";
+                setTimeout(() => {
+                    loader.style.display = "none";
+                    sound('sOk');
+                }, 900);
+            }
+
+            function openGame() {
+                location.href = "freefire://";
+            }
+
+            function sendWA() {
+                if (!cName.value || !cMsg.value) {
+                    alert("Data belum lengkap");
+                    return;
+                }
+
+                const adminWA = "6287833947151";
+                const text =
+                    "Halo Admin ZX Blaze%0A%0A" +
+                    "Nama: " + cName.value + "%0A" +
+                    "Pesan: " + cMsg.value;
+
+                window.open("https://wa.me/" + adminWA + "?text=" + text, "_blank");
+            }
+
+            function updateSensitivityLabel(value) {
+                document.getElementById("sensitivityLabel").innerText = value;
+            }
+
+            function updatePointerSpeedLabel(value) {
+                const labels = ["Normal", "Medium", "High", "Extreme", "Exclusive"];
+                document.getElementById("pointerSpeedLabel").innerText = labels[value];
+            }
+
+            function updateDelayTouchLabel(value) {
+                const labels = ["Normal", "Medium", "High", "Extreme", "Exclusive"];
+                document.getElementById("delayTouchLabel").innerText = labels[value];
+            }
+
+            document.getElementById("devInfo").innerHTML =
+                "Platform: " + navigator.platform +
+                "<br>User Agent: " + navigator.userAgent +
+                "<br>Resolusi: " + screen.width + " x " + screen.height +
+                "<br>Bahasa: " + navigator.language +
+                "<br>Status Online: " + (navigator.onLine ? "Online" : "Offline");
+
+            /* PARTICLE CONNECT */
+            const c = bg, x = c.getContext("2d");
+            let w, h, p = [];
+            onresize = () => { w = c.width = innerWidth; h = c.height = innerHeight }; onresize();
+            for (let i = 0; i < 70; i++) p.push({ x: Math.random() * w, y: Math.random() * h, vx: Math.random() - 0.5, vy: Math.random() - 0.5 });
+            (function anim() {
+                x.clearRect(0, 0, w, h);
+                p.forEach(a => {
+                    p.forEach(b => {
+                        let d = Math.hypot(a.x - b.x, a.y - b.y);
+                        if (d < 140) {
+                            x.strokeStyle = `rgba(255, 0, 0, ${1 - d / 140})`;
+                            x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+                        }
+                    });
+                    x.fillStyle = "#ff5733"; x.fillRect(a.x, a.y, 2, 2);
+                    a.x += a.vx; a.y += a.vy;
+                    if (a.x < 0 || a.x > w) a.vx *= -1;
+                    if (a.y < 0 || a.y > h) a.vy *= -1;
+                });
+                requestAnimationFrame(anim);
+            })();
+        </script>
+    </div>
+</div>
+</body>
+</html>
